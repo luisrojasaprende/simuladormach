@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bci · Olivia</title>
+<script src="liveavatar-sdk.js"></script>
+<style>
+/* =====================================================================
+   1. ESTILOS
+   ===================================================================== */
+:root{--blue:#2f6fd6;--blue-dk:#1f56b3;--blue-lt:#e8f0fc;--ink:#2b3440;--muted:#6b7684;--bg:#f2f5fa;--line:#e3e8ef;--green:#1aa260;--red:#e5484d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:#dfe5ee;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;color:var(--ink)}
+.phone{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #111,0 30px 60px rgba(0,0,0,.35);background:var(--bg)}
+@media (max-width:430px){body{padding:0}.phone{width:100vw;height:100vh;border-radius:0;box-shadow:none}}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;transition:opacity .3s}
+.screen.off{opacity:0;pointer-events:none}
+button{font-family:inherit}
+
+/* Inicio */
+.status{height:54px;background:#5590d9;position:relative;flex-shrink:0;font-weight:600;font-size:15px;display:flex;justify-content:space-between;align-items:center;padding:6px 28px 0;color:#111}
+.status svg{position:absolute;left:0;bottom:-1px;width:100%;height:16px}.status span{position:relative;z-index:1}
+.header{background:#fff;display:flex;align-items:center;padding:12px 16px}
+.wordmark{font-weight:800;font-size:22px;letter-spacing:-.5px}
+.wordmark i{font-style:normal;font-size:11px;font-weight:500;color:var(--muted);display:block;letter-spacing:0}
+.tabs{display:flex;background:#fff;font-size:15px}
+.tabs div{flex:1;text-align:center;padding:12px 0;color:var(--muted)}.tabs .on{color:var(--blue);border-bottom:3px solid var(--blue)}
+.home-body{flex:1;overflow:auto;padding:14px}
+.hcard{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px}
+.agent-banner{background:linear-gradient(135deg,#1f56b3,#4a8ff0);color:#fff;border-radius:18px;padding:14px;display:flex;gap:12px;align-items:center;cursor:pointer;margin-bottom:12px}
+.agent-banner p{font-size:13.5px;line-height:1.35;flex:1}
+.av{border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#2f6fd6,#7ab3ff);color:#fff;font-weight:700;display:grid;place-items:center;flex-shrink:0}
+.av img{width:100%;height:100%;object-fit:cover}
+.vbtn{width:40px;height:40px;border-radius:50%;background:var(--green);display:grid;place-items:center}
+.conn-card{position:relative;background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;display:flex;gap:12px;align-items:center;cursor:pointer;border:1px dashed #c9d8f2}
+.conn-card.done{border-style:solid;border-color:#bfe6cf}
+.conn-card .ico{width:40px;height:40px;border-radius:12px;background:var(--blue-lt);display:grid;place-items:center;font-size:20px}
+.conn-card p{font-size:13.5px;line-height:1.35;flex:1}.conn-card small{color:var(--muted)}
+.badge{position:absolute;top:-7px;right:10px;display:inline-flex;align-items:center;gap:5px;background:#fdecec;color:#d23b3b;font-size:11px;font-weight:700;padding:3px 8px;border-radius:10px;border:1px solid #f6c9c9}
+.badge i{width:6px;height:6px;border-radius:50%;background:var(--red);animation:blinkdot 1.6s infinite}
+@keyframes blinkdot{50%{opacity:.25}}
+.nav{display:flex;justify-content:space-around;align-items:center;background:#fff;padding:8px 0 26px;border-top:1px solid var(--line);font-size:11px}
+.nav>div{text-align:center;width:64px}
+.fab{width:60px;height:60px;margin-top:-28px;border:3px solid #fff;box-shadow:0 6px 16px rgba(47,111,214,.5);cursor:pointer;padding:0;font-size:22px}
+.push{position:absolute;top:58px;left:10px;right:10px;z-index:20;background:rgba(255,255,255,.97);border-radius:18px;padding:11px 13px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.18);transform:translateY(-140%);transition:transform .45s;cursor:pointer}
+.push.on{transform:none}
+.push .ic{width:38px;height:38px;border-radius:10px;background:var(--blue);color:#fff;font-weight:800;display:grid;place-items:center;font-size:13px}
+.push p{font-size:13px;line-height:1.3}.push small{font-size:11px;color:var(--muted)}
+
+/* Hoja de conexión de cuentas */
+.sheet-bg{position:absolute;inset:0;background:rgba(13,27,51,.45);z-index:30;opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet-bg.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px 28px;transform:translateY(105%);transition:transform .3s;max-height:86%;overflow:auto}
+.sheet.on{transform:none}
+.sheet h3{font-size:18px;margin-bottom:4px}.sheet .sub{font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.4}
+.acc{display:flex;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid var(--line)}
+.tile{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700;flex-shrink:0}
+.acc .nm{flex:1;font-size:14.5px}.acc .nm small{display:block;font-size:12px;color:var(--muted)}
+.acc .st{font-size:12px;min-width:70px;text-align:right}.acc .st.ok{color:var(--green);font-weight:600}
+.tog{width:46px;height:28px;border-radius:14px;background:#d4dbe5;position:relative;border:none;cursor:pointer}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
+.tog.on{background:var(--blue)}.tog.on::after{left:21px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #c9d8f2;border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.legal{font-size:11px;color:var(--muted);margin-top:12px;line-height:1.4}
+
+/* Llamada entrante y conectando */
+.dark{background:radial-gradient(circle at 50% 30%,#2a5db0 0%,#0d1b33 72%);color:#fff;align-items:center;text-align:center}
+#incoming{justify-content:space-between;padding:110px 24px 70px}
+#ring{justify-content:center;gap:16px}
+.pulse{animation:ringp 1.4s infinite}
+@keyframes ringp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}100%{box-shadow:0 0 0 40px rgba(255,255,255,0)}}
+.dark h2{font-size:28px;font-weight:600}.dark p{opacity:.8;font-size:15px;margin-top:6px}
+.why{margin-top:18px;background:rgba(255,255,255,.12);border-radius:14px;padding:10px 14px;font-size:13.5px;line-height:1.4}
+.callbtns{display:flex;justify-content:space-around;width:100%}
+.callbtns div{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px}
+.cbtn{width:70px;height:70px;border-radius:50%;border:none;display:grid;place-items:center;cursor:pointer}
+.cbtn.no{background:var(--red)}.cbtn.yes{background:var(--green)}
+
+/* Videollamada */
+#call{background:#0d1b33;color:#fff}
+.stage{position:absolute;inset:0;background:linear-gradient(180deg,#1f3558,#0d1b33)}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
+#video.on{opacity:1}
+#connecting{position:absolute;left:50%;top:40%;transform:translateX(-50%);background:rgba(255,255,255,.12);padding:8px 14px;border-radius:16px;font-size:13px}
+.topbar{position:absolute;top:0;left:0;right:0;padding:54px 16px 30px;background:linear-gradient(180deg,rgba(13,27,51,.65),transparent);display:flex;align-items:center;gap:10px;z-index:3}
+.topbar .t{flex:1;line-height:1.25}.topbar b{font-size:17px}
+.topbar small{font-size:12px;opacity:.85;display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:#3ddc84}
+.pill{font-size:11px;padding:4px 8px;border-radius:12px;background:rgba(255,255,255,.18)}
+.pill.live{background:rgba(26,162,96,.85)}.pill.err{background:rgba(229,72,77,.85)}
+.self{position:absolute;top:108px;right:14px;width:84px;height:116px;border-radius:16px;z-index:3;border:2px solid rgba(255,255,255,.7);background:linear-gradient(160deg,#3a4a63,#1c2638);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:12px}
+.self .ini{width:40px;height:40px;border-radius:50%;background:#5c6f8c;display:grid;place-items:center;font-weight:700}
+.bottom{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:60px 12px 26px;background:linear-gradient(0deg,rgba(13,27,51,.92) 55%,transparent)}
+.caption{background:rgba(255,255,255,.96);color:var(--ink);border-radius:16px;padding:11px 14px;font-size:14.5px;line-height:1.4;margin-bottom:10px;min-height:44px}
+.caption .who{font-size:11px;color:var(--blue);font-weight:700;display:block;margin-bottom:2px}
+.caption.me{background:var(--blue);color:#fff}.caption.me .who{color:#cfe0ff}
+.eq{display:none;gap:3px;align-items:center;height:12px}.eq.on{display:inline-flex}
+.eq i{width:3px;background:#3ddc84;border-radius:2px;animation:eq .6s infinite}
+.eq i:nth-child(2){animation-delay:.1s}.eq i:nth-child(3){animation-delay:.2s}
+@keyframes eq{0%,100%{height:3px}50%{height:12px}}
+.ocard{position:relative;background:#fff;color:var(--ink);border-radius:16px;padding:13px 14px;margin-bottom:10px;animation:up .3s;max-height:330px;overflow:auto}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.lbl{font-size:12px;color:var(--muted)}.amt{font-size:22px;font-weight:700;margin:2px 0 4px}
+.row{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
+.row.hl{background:#fff4e5;margin:0 -8px;padding:6px 8px;border-radius:8px;border-top-color:transparent}
+.btns{display:flex;gap:8px;margin-top:8px}
+.btn{flex:1;border:none;border-radius:12px;padding:10px;font-size:14px;font-weight:600;cursor:pointer}
+.btn.p{background:var(--blue);color:#fff}.btn.s{background:var(--blue-lt);color:var(--blue-dk)}
+.ok{color:var(--green);font-weight:600;font-size:13px;margin-top:6px}
+.disc{font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.35}
+.tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:8px;background:#e7f6ee;color:#137a48}.tag.warn{background:#fff1dc;color:#b06a00}
+.alloc{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:8px 0 6px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted)}
+.qchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.qchips button{border:1px solid #c9d8f2;background:var(--blue-lt);color:var(--blue-dk);border-radius:16px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer}
+.bill{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.bill:first-of-type{border-top:none}
+.bill .d{flex:1;font-size:13px;line-height:1.3}.bill .d small{color:var(--muted);display:block;font-size:11.5px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:20px;padding:7px 12px;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.typebar{display:none;gap:8px;margin-bottom:10px}.typebar.on{display:flex}
+.typebar input{flex:1;border:none;border-radius:22px;padding:11px 16px;font-size:15px;outline:none}
+.typebar button{width:42px;border:none;border-radius:50%;background:var(--blue);color:#fff;font-size:18px}
+.controls{display:flex;justify-content:space-around;align-items:center}
+.ctl{width:54px;height:54px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;cursor:pointer}
+.ctl.act{background:#fff;color:#0d1b33}.ctl.end{background:var(--red);width:64px;height:64px}
+.foot{text-align:center;font-size:10px;opacity:.6;margin-top:10px}
+
+/* Face ID */
+.faceid{position:absolute;inset:0;z-index:50;background:rgba(13,27,51,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center}
+.faceid.on{display:flex}
+.faceid .box{background:#fff;border-radius:24px;width:170px;height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:600}
+.faceid svg{width:70px;height:70px}
+.faceid .scan path{stroke:var(--blue);animation:blinkdot 1s infinite}.faceid .done path{stroke:var(--green)}
+
+/* Diagnóstico (?debug=1) */
+#dbg{position:fixed;left:6px;top:6px;z-index:99;max-width:330px;max-height:45vh;overflow:auto;background:rgba(0,0,0,.8);color:#9f9;font:11px/1.35 monospace;padding:6px 8px;border-radius:8px;pointer-events:none;display:none}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- =================================================================
+       2. PANTALLAS
+       ================================================================= -->
+
+  <!-- 2.1 Inicio -->
+  <div class="screen" id="home">
+    <div class="status"><span>5:09</span><span>●●● ⌁ ▮</span>
+      <svg viewBox="0 0 390 16" preserveAspectRatio="none"><path d="M0 16 C60 2 120 2 180 10 L180 16Z" fill="#e8434f"/><path d="M120 16 C170 4 220 4 270 12 L270 16Z" fill="#7cbf6e"/><path d="M250 16 C300 6 350 4 390 6 L390 16Z" fill="#ffd93b"/><path d="M0 16 C130 6 260 10 390 12 L390 16Z" fill="#fff"/></svg>
+    </div>
+    <div class="push" id="push" onclick="startCall('bono')"><div class="ic">Bci</div><div style="flex:1"><b>Abono recibido</b> <small>· ahora</small><p>Bono fin de año: <b>$12.000.000</b> en tu Cuenta Corriente ···1487</p></div></div>
+    <div class="header"><span style="width:30px">☰</span><div style="flex:1;text-align:center"><span class="wordmark">Bci <i>Banca Preferencial</i></span></div><span style="width:30px">🔔</span></div>
+    <div class="tabs"><div class="on">Cuentas</div><div>Tarjetas</div><div>Mis Finanzas</div></div>
+    <div class="home-body">
+      <div class="agent-banner" onclick="startCall('bono')">
+        <div class="av agentAv" style="width:52px;height:52px;border:2px solid #fff;font-size:22px">O</div>
+        <p><b class="agentName">Olivia</b><b>, tu asistente</b><br>Te llegó el bono de fin de año. ¿Vemos qué hacer con él?</p>
+        <div class="vbtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M15 8v8H3V8h12zm2 3l4-3v8l-4-3z"/></svg></div>
+      </div>
+      <div class="conn-card" id="connCard" onclick="openConnect()">
+        <span class="badge" id="connBadge"><i></i>1 pendiente</span>
+        <div class="ico">🔗</div>
+        <p><b>Conecta tus correos y redes</b><br><small id="connSub">Para que tu asistente te avise de cobros y mensajes importantes.</small></p>
+        <span style="color:var(--blue);font-weight:600;font-size:13px" id="connCta">Conectar</span>
+      </div>
+      <div class="hcard"><div style="font-weight:600">Cuenta Corriente 73341487</div>
+        <div style="font-size:28px;font-weight:700;margin:10px 0 4px" id="saldoHome">$13.142.212</div>
+        <div style="font-size:12px;color:var(--green);font-weight:600">+ $12.000.000 Bono fin de año · hoy</div>
+        <div style="font-size:13px;color:var(--muted)">Sobregiro disponible: $2.500.000</div></div>
+      <div class="hcard" style="font-size:14px">Cashback disponible: <b>$18.947</b></div>
+      <div class="hcard" style="font-size:14px">Pide tu avance de <b>$9.000.000</b> con tasa preferencial de <b>0,93%</b></div>
+    </div>
+    <div class="sheet-bg" id="connBg" onclick="closeConnect()"></div>
+    <div class="sheet" id="connSheet">
+      <h3>Conecta tus cuentas</h3>
+      <div class="sub">Tu asistente revisará tus correos y mensajes para detectar cobros, pagos pendientes y recordatorios. Tú decides qué conectar.</div>
+      <div id="accList"></div>
+      <div class="btns" style="margin-top:14px"><button class="btn p" id="connGo" onclick="runConnect()">Conectar seleccionadas</button></div>
+      <div class="legal">Simulación para la demo: no se accede a cuentas reales. En producción se usaría la autorización oficial de cada servicio (OAuth), revocable cuando quieras.</div>
+    </div>
+    <div class="nav">
+      <div>▭<br>Inicio</div><div>⇄<br>Transferir</div>
+      <div><button class="av fab agentAv" onclick="startCall()" aria-label="Llamar a la asistente">O</button><div class="agentName" style="margin-top:3px;color:var(--blue);font-weight:600">Olivia</div></div>
+      <div>▤<br>Créditos</div><div>▥<br>Inversiones</div>
+    </div>
+  </div>
+
+  <!-- 2.2 Llamada entrante -->
+  <div class="screen dark off" id="incoming">
+    <div>
+      <div class="av agentAv pulse" style="width:150px;height:150px;margin:0 auto 18px;font-size:60px">O</div>
+      <h2 class="agentName">Olivia</h2>
+      <p>Asistente Bci · te está llamando…</p>
+      <p class="why">Revisé tus cuentas recién conectadas y encontré cobros pendientes.</p>
+    </div>
+    <div class="callbtns">
+      <div><button class="cbtn no" onclick="show('home')" aria-label="Rechazar"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 9c-3.3 0-6.3 1-8.6 2.7-.5.4-.6 1.1-.2 1.6l1.6 2c.4.5 1 .6 1.5.3l2.3-1.3c.4-.2.6-.7.5-1.2l-.4-1.6c2.1-.7 4.5-.7 6.6 0l-.4 1.6c-.1.5.1 1 .5 1.2l2.3 1.3c.5.3 1.2.2 1.5-.3l1.6-2c.4-.5.3-1.2-.2-1.6C18.3 10 15.3 9 12 9z"/></svg></button>Rechazar</div>
+      <div><button class="cbtn yes" onclick="startCall('cobros')" aria-label="Contestar"><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><path d="M15 8v8H3V8h12zm2 3l4-3v8l-4-3z"/></svg></button>Contestar</div>
+    </div>
+  </div>
+
+  <!-- 2.3 Conectando -->
+  <div class="screen dark off" id="ring">
+    <div class="av agentAv pulse" style="width:150px;height:150px;font-size:60px">O</div>
+    <h2 class="agentName">Olivia</h2>
+    <p>Asistente Bci · Conectando videollamada…</p>
+  </div>
+
+  <!-- 2.4 Videollamada -->
+  <div class="screen off" id="call">
+    <div class="stage"><video id="video" autoplay playsinline></video><div id="connecting">Conectando…</div></div>
+    <div class="topbar">
+      <div class="t"><b class="agentName">Olivia</b><small><span class="dot"></span> Asistente Bci · <span id="timer">00:00</span> <span class="eq" id="eq"><i></i><i></i><i></i></span></small></div>
+      <span class="pill" id="pill">Conectando</span>
+    </div>
+    <div class="self"><div class="ini">F</div><b>Felipe</b></div>
+    <div class="bottom">
+      <div id="overlay"></div>
+      <div class="caption" id="caption"><span class="who" id="who">Olivia</span><span id="captext">…</span></div>
+      <div class="chips">
+        <button class="chip" onclick="say('Me acaba de llegar el bono de fin de año y quiero aprovechar para invertirlo')">Invertir mi bono</button>
+        <button class="chip" onclick="say('¿Cuánto gasté este mes?')">¿Cuánto gasté?</button>
+        <button class="chip" onclick="say('Transfiere $20.000 a Consuelo')">Transferir a Consuelo</button>
+        <button class="chip" onclick="say('Paga mi tarjeta')">Pagar tarjeta</button>
+      </div>
+      <form class="typebar" id="typebar" onsubmit="event.preventDefault();say(q.value)"><input id="q" placeholder="Escríbele a Olivia…" autocomplete="off"><button>➤</button></form>
+      <div class="controls">
+        <button class="ctl" id="micBtn" onclick="toggleMic()" title="Micrófono"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="ctl end" onclick="endCall()" title="Colgar"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 9c-3.3 0-6.3 1-8.6 2.7-.5.4-.6 1.1-.2 1.6l1.6 2c.4.5 1 .6 1.5.3l2.3-1.3c.4-.2.6-.7.5-1.2l-.4-1.6c2.1-.7 4.5-.7 6.6 0l-.4 1.6c-.1.5.1 1 .5 1.2l2.3 1.3c.5.3 1.2.2 1.5-.3l1.6-2c.4-.5.3-1.2-.2-1.6C18.3 10 15.3 9 12 9z"/></svg></button>
+        <button class="ctl" id="kbBtn" onclick="toggleKb()" title="Escribir"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M7 14h10"/></svg></button>
+      </div>
+      <div class="foot">Avatar en vivo · Toda operación requiere tu confirmación</div>
+    </div>
+  </div>
+
+  <div class="faceid" id="faceid"><div class="box" id="faceBox"></div></div>
+</div>
+<div id="dbg"></div>
+
+<script>
+/* =====================================================================
+   3. UTILIDADES Y DIAGNÓSTICO
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const DEBUG=/debug=1/.test(location.search), T0=Date.now();
+function log(m){ console.log('[demo]',m); if(!DEBUG) return; const d=$('dbg'); d.style.display='block';
+  d.innerHTML+=((Date.now()-T0)/1000).toFixed(1)+'s '+String(m).replace(/</g,'&lt;')+'<br>'; d.scrollTop=d.scrollHeight; }
+window.addEventListener('error',e=>log('ERROR: '+e.message));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* =====================================================================
+   4. ASISTENTE (nombre e imagen desde config.json vía /api/status)
+   ===================================================================== */
+let AGENT='Olivia';
+fetch('/api/status').then(r=>r.json()).then(st=>{
+  AGENT=st.assistantName||'Olivia';
+  document.querySelectorAll('.agentName').forEach(e=>e.textContent=AGENT);
+  $('who').textContent=AGENT; $('q').placeholder='Escríbele a '+AGENT+'…'; document.title='Bci · '+AGENT;
+  document.querySelectorAll('.agentAv').forEach(e=>{ if(!e.querySelector('img')) e.textContent=AGENT[0]; });
+  if(st.avatarPreview){ const im=new Image(); im.onload=()=>document.querySelectorAll('.agentAv').forEach(e=>e.innerHTML=`<img src="${st.avatarPreview}" alt="">`); im.src=st.avatarPreview; }
+}).catch(()=>log('Sin /api/status (¿abriste el archivo sin el servidor?)'));
+
+/* =====================================================================
+   5. MOTOR DE VOZ (HeyGen LiveAvatar)
+   Reglas para que nunca se pierda una frase:
+   - Solo se interrumpe a la asistente si está hablando.
+   - Después de interrumpir se espera 700 ms antes de enviar la frase nueva.
+   - Si a los 3,5 s no empezó a hablar, se reenvía la frase una vez.
+   ===================================================================== */
+let session=null, LIVE=false, avatarSpeaking=false, lastInterrupt=0, sayId=0, startedFor=-1;
+
+function setCaption(who,html,me){ const c=$('caption'); c.className='caption'+(me?' me':''); $('who').textContent=who; $('captext').innerHTML=html; }
+
+function stopVoice(){
+  sayId++;
+  if(LIVE && session && avatarSpeaking){ try{ session.interrupt(); log('→ interrupt'); }catch(e){} lastInterrupt=Date.now(); avatarSpeaking=false; }
+}
+async function speak(caption, spoken){
+  setCaption(AGENT, caption, false);
+  const text=(spoken||caption).replace(/<[^>]+>/g,'');
+  if(!LIVE || !session){ log('(sin conexión, solo texto) '+text.slice(0,40)); return; }
+  const id=++sayId;
+  if(avatarSpeaking){ try{ session.interrupt(); log('→ interrupt'); }catch(e){} lastInterrupt=Date.now(); avatarSpeaking=false; }  // la frase nueva reemplaza a la anterior
+  const gap=700-(Date.now()-lastInterrupt); if(gap>0) await wait(gap);
+  if(id!==sayId) return;                       // el usuario ya pidió otra cosa
+  try{ session.repeat(text); log('→ repeat #'+id+': '+text.slice(0,40)); }catch(e){ log('repeat falló: '+e.message); }
+  await wait(3500);
+  if(id===sayId && startedFor<id && session){ log('↻ reintento #'+id); try{ session.repeat(text); }catch(e){} }
+}
+
+/* =====================================================================
+   6. CONEXIÓN Y FLUJO DE LLAMADA
+   ===================================================================== */
+let SCENARIO=null, tick=null, t0=0;
+const video=$('video');
+function show(id){ ['home','incoming','ring','call'].forEach(s=>$(s).classList.toggle('off',s!==id)); }
+function setPill(cls,txt){ const p=$('pill'); p.className='pill '+cls; p.textContent=txt; }
+
+async function connect(){
+  if(!window.LiveAvatarSDK) throw new Error('No cargó liveavatar-sdk.js');
+  const r=await fetch('/api/session',{method:'POST'}); const j=await r.json();
+  if(!r.ok||!j.sessionToken) throw new Error(j.error||'El servidor no entregó token');
+  const {LiveAvatarSession,SessionEvent,AgentEventsEnum:A}=window.LiveAvatarSDK;
+  session=new LiveAvatarSession(j.sessionToken,{autoKeepAlive:true, voiceChat:{defaultMuted:true}});
+  session.on(SessionEvent.SESSION_STREAM_READY,()=>{
+    session.attach(video); video.muted=false; video.classList.add('on'); $('connecting').style.display='none';
+    video.play().then(()=>log('video play OK')).catch(e=>log('video play BLOQUEADO: '+e.message));
+    log('stream listo'); onStreamReady();
+  });
+  session.on(A.AVATAR_SPEAK_STARTED,()=>{ avatarSpeaking=true; startedFor=sayId; $('eq').classList.add('on'); log('← speak_started'); });
+  session.on(A.AVATAR_SPEAK_ENDED,()=>{ avatarSpeaking=false; $('eq').classList.remove('on'); log('← speak_ended'); });
+  session.on(A.AVATAR_TRANSCRIPTION,e=>{ if(e&&e.text) setCaption(AGENT,e.text,false); });
+  session.on(A.USER_TRANSCRIPTION,e=>{ if(e&&e.text){ log('← usuario: '+e.text); handleUser(e.text,true); } });
+  session.on(SessionEvent.SESSION_DISCONNECTED,()=>{ log('sesión desconectada'); if(LIVE) endCall(); });
+  await session.start();
+  LIVE=true; setPill('live','● En vivo');
+}
+
+async function startCall(scenario){
+  SCENARIO=scenario||null; $('push').classList.remove('on');
+  try{ video.muted=false; video.play().catch(()=>{}); }catch(e){}   // desbloquea el audio con el toque del usuario
+  show('ring');
+  let err='';
+  const conn=connect().catch(e=>{ err=e.message; session=null; LIVE=false; });
+  await Promise.race([conn,wait(2000)]);
+  show('call'); $('overlay').innerHTML=''; if(!LIVE){ setCaption(AGENT,'Conectando…',false); setPill('','Conectando'); }
+  t0=Date.now(); tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);
+  await conn;
+  if(!LIVE){ setPill('err','Sin conexión'); setCaption('Sistema','No se pudo conectar con '+AGENT+': '+err,false); log('Error de conexión: '+err);
+             if(SCENARIO==='cobros') setTimeout(greetCobros,1500); }
+}
+
+// Al quedar listo el video: la asistente dice su saludo automático (contexto de LiveAvatar).
+// Para cobros lo cortamos y decimos el mensaje de cobros. Para el bono, si no saludó, saludamos nosotros.
+async function onStreamReady(){
+  if(SCENARIO==='cobros'){ await wait(1500); stopVoice(); greetCobros(); return; }
+  await wait(3500);
+  if(!avatarSpeaking && startedFor<0) speak('Hola Felipe, ¿cómo estás? Vi que te llegó tu bono de fin de año. ¿En qué te puedo ayudar?');
+}
+
+async function endCall(){
+  const s=session; LIVE=false; session=null; clearInterval(tick);
+  if(s){ try{ await s.stop(); }catch(e){} }
+  video.classList.remove('on'); $('connecting').style.display=''; $('overlay').innerHTML='';
+  micOn=false; $('micBtn').classList.remove('act'); show('home');
+}
+
+/* =====================================================================
+   7. TARJETAS Y FACE ID
+   ===================================================================== */
+function card(html){ $('overlay').innerHTML=`<div class="ocard">${html}</div>`; }
+function clearCard(){ $('overlay').innerHTML=''; }
+const FACE=`<svg viewBox="0 0 64 64" fill="none" stroke-width="4" stroke-linecap="round"><path d="M6 20V12a6 6 0 0 1 6-6h8M44 6h8a6 6 0 0 1 6 6v8M58 44v8a6 6 0 0 1-6 6h-8M20 58h-8a6 6 0 0 1-6-6v-8"/><path d="M22 24v5M42 24v5M32 26v10l-3 2M23 44c5 5 13 5 18 0"/></svg>`;
+const DONE=`<svg viewBox="0 0 64 64" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V12a6 6 0 0 1 6-6h8M44 6h8a6 6 0 0 1 6 6v8M58 44v8a6 6 0 0 1-6 6h-8M20 58h-8a6 6 0 0 1-6-6v-8"/><path d="M20 33l8 8 16-17"/></svg>`;
+async function faceId(onOk){        // solo se ejecuta al tocar "Confirmar con Face ID"
+  const fx=$('faceid'), b=$('faceBox');
+  b.className='box scan'; b.innerHTML=FACE+'Face ID'; fx.classList.add('on');
+  await wait(1300); b.className='box done'; b.innerHTML=DONE+'Listo';
+  await wait(700); fx.classList.remove('on'); onOk();
+}
+
+/* =====================================================================
+   8. ESCENARIO: BONO → INVERSIÓN (avanza solo con botones)
+   ===================================================================== */
+const BONO=[
+  {card:`<div class="lbl">Tu posición financiera hoy</div><div class="amt">$129.342.212 <small style="font-size:12px;color:var(--muted);font-weight:500">patrimonio neto</small></div>
+    <div class="alloc"><i style="width:63%;background:#f39200"></i><i style="width:22%;background:#8aa4c8"></i><i style="width:12%;background:#2f6fd6"></i><i style="width:3%;background:#1aa260"></i></div>
+    <div class="legend"><span>🟧 Inmobiliario 63%</span><span>DAP 22%</span><span>Caja 10%</span><span>FFMM 3%</span></div>
+    <div class="row"><span>Cuenta corriente <span class="tag">+ bono</span></span><b>$13.142.212</b></div><div class="row"><span>Depósitos a plazo</span><b>$28.000.000</b></div>
+    <div class="row"><span>Fondos mutuos</span><b>$3.200.000</b></div><div class="row"><span>Propiedad en arriendo (neto)</span><b>$85.000.000</b></div>`,
+   next:'Ver mi exposición ›',
+   caption:'Felipe, mirando tu posición financiera general, te recomiendo invertir en <b>fondos mutuos 107 LIR de riesgo medio</b>.',
+   say:'Felipe, mirando tu posición financiera general, te recomiendo invertir en fondos mutuos acogidos al artículo ciento siete de la Ley de la Renta, de riesgo medio.'},
+  {card:`<div class="lbl">Exposición inmobiliaria</div><div class="amt">63% <span class="tag warn">Alta</span></div>
+    <div class="row hl"><span>Depto. en arriendo · Ñuñoa</span><b>$180.000.000</b></div><div class="row"><span>Crédito hipotecario (CMF)</span><b>−$95.000.000</b></div><div class="row"><span>Liquidez</span><b>Baja · venta 6–12 meses</b></div>`,
+   next:'Ver la propuesta ›',
+   caption:'Ya tienes una propiedad en arriendo, así que no te recomiendo aumentar tu exposición a ello. Son menos líquidas y más riesgosas.'},
+  {card:`<div class="lbl">Propuesta de inversión</div><div class="amt">$30.000.000 → FM 107 LIR</div>
+    <div class="row"><span>Bono fin de año</span><b>$12.000.000</b></div><div class="row hl"><span>Desde depósitos a plazo</span><b>$18.000.000</b></div>
+    <div class="row"><span>DAP que se mantiene (liquidez)</span><b>$10.000.000</b></div><div class="row"><span>Fondo · perfil</span><b>Bci Balanceado 107 · Riesgo medio</b></div>
+    <div class="disc">Beneficio tributario sujeto a requisitos del Art. 107 LIR. Rentabilidades pasadas no garantizan rentabilidades futuras.</div>`,
+   next:'Continuar ›',
+   caption:'También te recomiendo bajar tu monto en depósitos a plazo y pasarlo al 107. Tener <b>$10 millones</b> es suficiente para tu liquidez de corto plazo.',
+   say:'También te recomiendo bajar tu monto en depósitos a plazo y pasarlo al ciento siete. Tener diez millones es suficiente para tu liquidez de corto plazo.'},
+  {card:`<div class="lbl">¿Para qué es esta inversión?</div><div class="qchips"><button onclick="say('Es para proyectos futuros')">Proyectos futuros</button><button onclick="say('Estoy pensando cambiar el auto')">Cambiar el auto</button><button onclick="say('Es para otra cosa')">Otra cosa</button></div>`,
+   caption:'Según entiendo, esto es para proyectos futuros… ¿o estás pensando en cambiar el auto, o en algo más?',
+   say:'Según entiendo, esto es para proyectos futuros. ¿O estás pensando en cambiar el auto, o en algo más?'},
+];
+let TOPIC=null;
+function bonoStep(i){
+  stopVoice(); TOPIC='bono'; const s=BONO[i];
+  card(s.card+(s.next?`<div class="btns"><button class="btn s" onclick="bonoStep(${i+1})">${s.next}</button></div>`:''));
+  speak(s.caption,s.say);
+}
+function confirmInv(){ faceId(()=>{ $('invBtns').outerHTML='<div class="ok">✓ Inversión ingresada · se procesa hoy antes de las 14:00</div>';
+  speak('Listo, Felipe. Quedó ingresada tu inversión de treinta millones en el fondo ciento siete. Te aviso apenas se procese.'); }); }
+
+/* =====================================================================
+   9. ESCENARIO: COBROS (conexión de cuentas → llamada → pagar todo)
+   ===================================================================== */
+const BILLS=[
+  {c:'#d9534f',l:'G',name:'Cuenta teléfono móvil',   det:'Gmail · vence el 20 de noviembre',amt:'$29.990'},
+  {c:'#d9534f',l:'G',name:'Cuenta del agua',         det:'Gmail · vence el 22 de noviembre',amt:'$31.450'},
+  {c:'#1aa260',l:'W',name:'Rodrigo · cuota almuerzo',det:'WhatsApp · hoy 13:42',            amt:'$28.000'},
+];
+const billRow=(b,paid)=>`<div class="bill"><div class="tile" style="background:${b.c};width:32px;height:32px;font-size:13px">${b.l}</div><div class="d"><b>${b.name}</b><small>${paid?'✓ Pagado':b.det}</small></div><b>${b.amt}</b></div>`;
+let COBROS_DONE=false;
+function greetCobros(){
+  TOPIC='cobros';
+  card(`<div class="lbl">Cobros pendientes detectados</div><div class="amt">3 cobros · $89.440</div>${BILLS.map(b=>billRow(b)).join('')}
+    <div class="btns"><button class="btn p" onclick="pagarTodo()">Pagar todo</button><button class="btn s" onclick="cobrosLater()">Ahora no</button></div>`);
+  speak('Hola Felipe, ¿cómo estás? Gracias por conectar tus cuentas. Encontré <b>tres cobros pendientes</b>: tu cuenta del teléfono móvil, la del agua, y la cuota del almuerzo que te cobra <b>Rodrigo</b> por WhatsApp. Son <b>$89.440</b> en total. ¿Quieres que los pague todos ahora?',
+        'Hola Felipe, ¿cómo estás? Gracias por conectar tus cuentas. Encontré tres cobros pendientes: tu cuenta del teléfono móvil, la del agua, y la cuota del almuerzo que te cobra Rodrigo por WhatsApp. Son ochenta y nueve mil cuatrocientos cuarenta pesos en total. ¿Quieres que los pague todos ahora?');
+}
+function cobrosLater(){ stopVoice(); clearCard(); speak('Perfecto. Te los recuerdo antes de que venzan.'); }
+function pagarTodo(){
+  stopVoice();
+  card(`<div class="lbl">Confirma el pago</div><div class="amt">$89.440</div>${BILLS.map(b=>billRow(b)).join('')}<div class="row"><span>Desde</span><b>Cta. Cte. ···1487</b></div>
+    <div class="btns"><button class="btn p" onclick="faceId(pagosOk)">Confirmar con Face ID</button></div>`);
+  speak('Perfecto. Te dejo la confirmación en pantalla; valídala con tu Face ID, por favor.');
+}
+function pagosOk(){
+  stopVoice(); COBROS_DONE=true;
+  card(`<div class="lbl">Pagos realizados</div><div class="amt" style="color:var(--green)">✓ $89.440</div>${BILLS.map(b=>billRow(b,true)).join('')}
+    <div class="row"><span>Nuevo saldo</span><b>$13.052.772</b></div><div class="ok">Comprobantes enviados a tu correo</div>`);
+  speak('Excelente. Ya estás al día. ¿Necesitas algo más?');
+  $('connBadge').style.display='none'; $('saldoHome').textContent='$13.052.772';
+}
+
+/* =====================================================================
+   10. OTRAS CONSULTAS (botones, texto o voz)
+   ===================================================================== */
+const INTENTS=[
+  {re:/bono|invert|inversi/i, run:()=>bonoStep(0)},
+  {re:/pag(a|ar|ues?) todo|s[ií],? p[aá]ga/i, run:()=>{ if(TOPIC==='cobros'&&!COBROS_DONE) pagarTodo(); }},
+  {re:/proyecto|futur/i, when:'bono', run:()=>{ stopVoice(); card(`<div class="lbl">Confirma tu inversión</div><div class="amt">$30.000.000</div><div class="row"><span>Fondo</span><b>Bci Balanceado 107</b></div><div class="row"><span>Horizonte</span><b>3 a 5 años</b></div><div class="btns" id="invBtns"><button class="btn p" onclick="confirmInv()">Confirmar con Face ID</button></div>`);
+      speak('Perfecto. Para proyectos a tres o cinco años, el fondo de riesgo medio calza bien. ¿Te dejo la inversión lista para confirmar?'); }},
+  {re:/auto|camb/i, when:'bono', run:()=>{ stopVoice(); card(`<div class="lbl">Propuesta ajustada · cambio de auto</div><div class="amt">$30.000.000</div><div class="row hl"><span>FM Liquidez · rescate en 1 día</span><b>$15.000.000</b></div><div class="row"><span>FM 107 · riesgo medio</span><b>$15.000.000</b></div>`);
+      speak('Muy buena idea separarlo. Si el cambio de auto es dentro del próximo año, te sugiero dejar quince millones en un fondo de liquidez con rescate en un día, y el resto en el ciento siete.'); }},
+  {re:/otra/i, when:'bono', run:()=>{ stopVoice(); clearCard(); speak('Cuéntame qué tienes en mente y ajusto la propuesta a ese objetivo y plazo.'); }},
+  {re:/gast/i, run:()=>{ stopVoice(); card(`<div class="lbl">Gastos de noviembre</div><div class="amt">$684.320</div><div class="row"><span>Supermercado</span><b>$212.450</b></div><div class="row"><span>Restaurantes</span><b>$148.900</b></div><div class="row"><span>Transporte</span><b>$96.300</b></div>`);
+      speak('Te cuento: este mes llevas <b>$684.320</b>, un 12% menos que en octubre. Lo que más pesa es el supermercado.','Te cuento: este mes llevas seiscientos ochenta y cuatro mil trescientos veinte pesos, un doce por ciento menos que en octubre. Lo que más pesa es el supermercado.'); }},
+  {re:/transf|consuelo/i, run:()=>{ stopVoice(); card(`<div class="lbl">Confirma la transferencia</div><div class="amt">$20.000</div><div class="row"><span>Para</span><b>Consuelo Andrea</b></div><div class="row"><span>Desde</span><b>Cta. Cte. ···1487</b></div><div class="btns" id="txBtns"><button class="btn p" onclick="confirmTx()">Confirmar con Face ID</button></div>`);
+      speak('Claro que sí. Veinte mil pesos a Consuelo Andrea, desde tu cuenta corriente. Te dejo la confirmación en pantalla.'); }},
+  {re:/tarjeta|visa/i, run:()=>{ stopVoice(); card(`<div class="lbl">Tarjeta Visa ···4421</div><div class="amt">$412.780</div><div class="row"><span>Vence</span><b>25 de noviembre</b></div><div class="btns"><button class="btn p">Pagar total</button><button class="btn s">Pagar mínimo</button></div>`);
+      speak('Tu tarjeta tiene un estado de cuenta de <b>$412.780</b> que vence el 25. ¿Prefieres que pague el total o el mínimo?','Tu tarjeta tiene un estado de cuenta de cuatrocientos doce mil setecientos ochenta pesos que vence el veinticinco. ¿Prefieres que pague el total o el mínimo?'); }},
+];
+function confirmTx(){ faceId(()=>{ $('txBtns').outerHTML='<div class="ok">✓ Transferencia realizada · Comprobante enviado</div>';
+  speak('Listo, Felipe. Consuelo Andrea ya recibió los <b>$20.000</b>.','Listo, Felipe. Consuelo Andrea ya recibió los veinte mil pesos.'); }); }
+
+// fromVoice=true: viene del micrófono (HeyGen). Si no reconocemos la intención, responde el LLM de HeyGen solo.
+function handleUser(text, fromVoice){
+  const it=INTENTS.find(i=>(!i.when||i.when===TOPIC) && i.re.test(text));
+  if(it){ it.run(); return true; }
+  if(!fromVoice){ if(LIVE&&session){ stopVoice(); try{ session.message(text); log('→ message (LLM): '+text); }catch(e){} } else speak('Puedo ayudarte con saldos, transferencias, pagos, inversiones y compras. ¿Qué necesitas?'); }
+  return false;
+}
+function say(text){ text=(text||'').trim(); if(!text) return; $('q').value=''; setCaption('Tú',text.replace(/</g,'&lt;'),true); setTimeout(()=>handleUser(text,false),150); }
+
+/* =====================================================================
+   11. CONTROLES
+   ===================================================================== */
+let micOn=false;
+async function toggleMic(){
+  if(!(LIVE&&session)){ setCaption('Sistema','El micrófono funciona cuando la llamada está en vivo.',false); return; }
+  try{ if(micOn){ await session.voiceChat.mute(); micOn=false; } else { await session.voiceChat.unmute(); micOn=true; setCaption(AGENT,'Te escucho…',false); } }
+  catch(e){ setCaption('Sistema','No se pudo usar el micrófono: '+e.message,false); }
+  $('micBtn').classList.toggle('act',micOn);
+}
+function toggleKb(){ const b=$('typebar'); b.classList.toggle('on'); $('kbBtn').classList.toggle('act'); if(b.classList.contains('on')) $('q').focus(); }
+
+/* =====================================================================
+   12. CONEXIÓN SIMULADA DE CUENTAS
+   ===================================================================== */
+const ACCOUNTS=[
+  {id:'gmail',name:'Gmail',desc:'felipe.daiber@…',c:'#d9534f',l:'G',on:true},
+  {id:'outlook',name:'Outlook',desc:'Correo del trabajo',c:'#2f6fd6',l:'O',on:false},
+  {id:'whatsapp',name:'WhatsApp',desc:'Chats y grupos',c:'#1aa260',l:'W',on:true},
+  {id:'calendar',name:'Calendario',desc:'Vencimientos y citas',c:'#f39200',l:'C',on:true},
+  {id:'instagram',name:'Instagram',desc:'Mensajes directos',c:'#b54aa8',l:'I',on:false},
+  {id:'linkedin',name:'LinkedIn',desc:'Mensajes',c:'#36516e',l:'L',on:false},
+];
+const CONNECTED=new Set();
+function renderAccounts(){ $('accList').innerHTML=ACCOUNTS.map(a=>`<div class="acc"><div class="tile" style="background:${a.c}">${a.l}</div><div class="nm">${a.name}<small>${a.desc}</small></div>
+  <span class="st ${CONNECTED.has(a.id)?'ok':''}" id="st-${a.id}">${CONNECTED.has(a.id)?'✓ Conectado':''}</span>
+  <button class="tog ${a.on?'on':''}" onclick="this.classList.toggle('on');ACCOUNTS.find(x=>x.id==='${a.id}').on=this.classList.contains('on')"></button></div>`).join(''); }
+function openConnect(){ renderAccounts(); $('connBg').classList.add('on'); $('connSheet').classList.add('on'); }
+function closeConnect(){ $('connBg').classList.remove('on'); $('connSheet').classList.remove('on'); }
+async function runConnect(){
+  const btn=$('connGo'); btn.disabled=true; btn.textContent='Conectando…';
+  for(const a of ACCOUNTS.filter(a=>a.on&&!CONNECTED.has(a.id))){ const st=$('st-'+a.id); st.innerHTML='<span class="spin"></span>'; await wait(700); CONNECTED.add(a.id); st.className='st ok'; st.textContent='✓ Conectado'; }
+  btn.disabled=false; btn.textContent='Listo';
+  btn.onclick=()=>{ closeConnect(); btn.textContent='Conectar seleccionadas'; btn.onclick=runConnect;
+    if(CONNECTED.size&&!COBROS_DONE) setTimeout(()=>{ try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){} show('incoming'); },1800); };
+  const names=ACCOUNTS.filter(a=>CONNECTED.has(a.id)).map(a=>a.name).join(', ');
+  $('connCard').classList.add('done'); $('connSub').textContent=`${CONNECTED.size} cuentas conectadas: ${names}`; $('connCta').textContent='Administrar';
+  if(CONNECTED.size) $('connBadge').innerHTML='<i></i>3 cobros pendientes';
+}
+
+/* =====================================================================
+   13. INICIO
+   ===================================================================== */
+setTimeout(()=>$('push').classList.add('on'),1200);
+log('Demo v2 cargada');
+</script>
+</body>
+</html>

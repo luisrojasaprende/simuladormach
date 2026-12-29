@@ -1,0 +1,9 @@
+{
+  "name": "olivia-bci-demo",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Demo asistente Bci (Olivia) con avatar en vivo de HeyGen LiveAvatar",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
